@@ -1,146 +1,46 @@
-<div align="center">
+# Azurotec AI
 
-<img src="docs/art/jarvis-orb.gif" width="180" alt="JARVIS, a glowing orb of light that ripples as it speaks">
+Azurotec AI is a calm, precise desktop collaborator for businesses and makers, built with Tauri 2 and a Node sidecar. Local development fork; no published Azurotec binaries or installer feed are configured.
 
-<h1>Jarvis</h1>
+Brand: [Azurotec](https://azurotec.com) · contact@azurotec.com
 
-<p><strong>Talk to your computer like Jarvis.</strong></p>
+## Build locally
 
-<p>It sees your screen, points, draws, clicks and calls tools, all grounded in your second brain.</p>
+Requirements: Node.js 22 or newer, npm, Rust/Cargo, and the Tauri 2 platform prerequisites (GTK 3, WebKitGTK 4.1, ALSA and X11 development libraries on Linux; Xcode command line tools on macOS; Windows build tools on Windows). The build downloads Node and dependencies; do not configure paid providers unless you intend to use them.
 
-<p>
-<img alt="Platforms" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-desktop-1f883d?style=flat-square">
-<img alt="Models" src="https://img.shields.io/badge/Gemini%20%C2%B7%20Claude%20%C2%B7%20ChatGPT%20%C2%B7%20local-models-d97757?style=flat-square">
-<img alt="License" src="https://img.shields.io/badge/license-AGPL--3.0-0969da?style=flat-square">
-</p>
-
-<p>⭐ Star it · <a href="https://www.skool.com/erictech">Join the community →</a></p>
-
-<p>🎤 DevFest Vancouver 2026 talk: <a href="slides/Gemini%20Live%20Agents.pdf"><strong>Gemini Live Agents slides (PDF)</strong></a> · <a href="slides/">deck folder</a></p>
-
-<p><a href="#install">Install</a> · <a href="#how-it-works">How it works</a> · <a href="#second-brain">Second brain</a> · <a href="#models">Models</a> · <a href="#safety">Safety</a></p>
-
-</div>
-
-## Install
-
-macOS and Linux:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/EricTechPro/jarvis/main/get.sh | bash
-```
-
-Windows (PowerShell):
-
-```powershell
-curl.exe -fsSL https://raw.githubusercontent.com/EricTechPro/jarvis/main/get.ps1 | powershell -NoProfile -ExecutionPolicy Bypass -Command -
-```
-
-Build from source instead:
-
-```bash
-git clone https://github.com/EricTechPro/jarvis.git
-cd jarvis/showcase/tauri
-(cd sidecar && npm ci && npm test)
+```sh
+cd showcase/tauri/sidecar
+npm ci
+npm test
+npm run build
+cd ..
+./build.sh dev
+# Release bundle for this OS, locally:
 ./build.sh
 ```
 
-- Needs Rust, Node.js 22+, [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/)
+On Windows, run the build script from a Bash environment with the Rust Windows target and build tools installed. Linux remains beta. In-app updates are disabled. `get.sh` and `get.ps1` only explain how to build this source tree.
 
-## How it works
+## Data and appearance
 
-```md
-# how-it-works.md
+Data lives in `~/AzurotecAI`, including `Data`, `Agents` and `Skills`. Existing roots migrate in order: `~/Roamies` → `~/Jarvis` → `~/AzurotecAI`, without overwriting an existing destination. Failed moves retain the old root. `AZUROTEC_AI_DATA_DIR` overrides the home base for tests. Provider sign-in remains shared with GG Coder in `~/.gg/auth.json`.
 
-1. Hold ⌃ + ⌥ and talk
-2. Jarvis reads your notes
-3. It answers out loud
-4. It points, draws or clicks
-```
+The default appearance and wake name are **Azurotec** (say **Hey Azurotec**). Saved legacy appearances migrate to Azurotec. Other appearances remain available. The official Azurotec SVG, Syne and Manrope fonts are in `showcase/brand/`, with their OFL licenses. Icons are derived locally from that SVG.
 
-<p align="center"><img src="docs/art/jarvis-shows-you-how.gif" width="49%" alt="Jarvis rings the button to click"> <img src="docs/art/jarvis-explains.gif" width="49%" alt="Jarvis sketches an answer on screen"></p>
+Configuration examples: [classic voice](docs/settings.classic.example.json) and [live voice](docs/settings.live.example.json). These are reference examples, not provider credentials.
 
-## Second brain
+## Based on
 
-Your notes folder is the memory.
+Based on [Jarvis](https://github.com/EricTechPro/jarvis) by Eric Tech (AGPL-3.0),
+which is based on [Roamies](https://github.com/KenKaiii/Roamies) by Ken Kai (KenKaiii).
+Agent framework: [gg-framework](https://github.com/KenKaiii/gg-framework) by Ken Kai.
+This fork was modified by Azurotec, 29 November 2026.
 
-```
-your-notes/
-├── AGENTS.md
-├── _context/
-│   └── index.md
-├── _raw/
-├── _research/
-├── projects/
-│   └── index.md
-└── .agents/
-```
+The modified source must be offered to users under AGPL-3.0 before any distribution.
+The upstream repository is attribution, not the source of these modifications.
 
-```md
-# AGENTS.md
+See [LICENSE](LICENSE) (unchanged AGPL-3.0) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Publish the complete modified source in a public repository before distributing this app to clients. No such publication is performed by this local rebrand.
 
-- Read _context first
-- Cite _raw, never edit it
-- Put outputs in _research
-```
+`slides/` and historical artwork in `docs/art/` are upstream Eric Tech talk material retained for source completeness, not Azurotec marketing.
 
-- Every chat starts with your `AGENTS.md`
-
-## Shortcuts
-
-```md
-# shortcuts.md
-
-talk       ⌃ + ⌥        Ctrl + Alt
-highlight  ⌃ + ⌘        (Mac: hold and circle)
-type       ⌥ + ⌘        Ctrl + Shift
-show       ⌃ + ⌥ + S    Ctrl + Shift + S
-```
-
-## Models
-
-```md
-# models.md
-
-- Gemini    free key, AI Studio
-- Claude    subscription
-- ChatGPT   subscription
-- Local     Ollama, LM Studio
-```
-
-- Free Gemini key: [AI Studio](https://aistudio.google.com/apikey)
-- Local models need vision, tool calls, **32k+ context**
-
-## Safety
-
-Risky things start off. Defaults:
-
-```jsonc
-// Change them in the panel. Fixed rules can't be turned off.
-{
-  "allowActions": false, // file edits, commands, app control
-  "skipAllow":    false, // risky steps ask you first
-  "rawReadOnly":  true,  // fixed: _raw is never written
-  "telemetry":    false  // fixed: nothing goes to the developer
-}
-```
-
-- Data goes only to the model you pick ([PRIVACY.md](PRIVACY.md))
-
-## Settings
-
-- Starters to copy into `~/Jarvis/Data/settings.json` (keys stay in the keychain): [Classic](docs/settings.classic.example.json), [Live](docs/settings.live.example.json)
-
----
-
-## Credits
-
-- Based on [Roamies](https://github.com/KenKaiii/Roamies) by Ken Kai
-- Agent: Ken Kai's [gg-framework](https://github.com/KenKaiii/gg-framework)
-- Modified by Eric Tech, 2026-11-22: renamed, second brain, updater off
-- License: [AGPL-3.0](LICENSE). Share source if you ship changes
-- Other licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
-
-<sub>Art by Ken Kai. Not affiliated with Marvel, Disney or Valve. [Takedown request](https://github.com/EricTechPro/jarvis/issues)</sub>
-
-<p align="center"><sub>Made by Eric Tech</sub></p>
+Updated 29 November 2026 by Azurotec. Method: local source rebrand, migration tests and local UI inspection. This desktop interface is not a public website; search indexing, canonical URLs and sitemaps do not apply to its private application screens.

@@ -2,10 +2,10 @@
 // (its mini, what it's doing, how long, Stop), Allow / Don't allow when one waits for a yes, and, when one finishes,
 // a "made" shelf under it with what it made as tiles that open with one click. Same frame, glass and type as the
 // research card (agent-panel.js) and the ask field (ask-bar.js). Minis are drawn by minis.js.
-// The overlay is click-through, so the host asks Jarvis.homeHit(x, y) (and on Linux Jarvis.homeRects()).
-// API: Jarvis.agentHome.event(e, { from }) .hatch([x, y]) .hatchOff() .send (set by host.js)
+// The overlay is click-through, so the host asks Azurotec.homeHit(x, y) (and on Linux Azurotec.homeRects()).
+// API: Azurotec.agentHome.event(e, { from }) .hatch([x, y]) .hatchOff() .send (set by host.js)
 (() => {
-  const R = window.Jarvis;
+  const R = window.Azurotec;
   const INSET = 12;
   // Its top-left for its size [w, h] inside the safe area { top, right, bottom, left } of a [w, h] viewport.
   R.agentHomePlace = (size, safe, view) => {
@@ -22,7 +22,7 @@
 
   const css = `
 .ah-col { position: fixed; left: 0; top: 0; z-index: 5; width: 300px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; will-change: transform; }
-.ah, .ahs { --ink: #e8fffa; --ink-2: #b4d8d1; --ink-3: #8ab8b0; --accent: #78ffe2; --line-hi: #2f7c74; --line-hot: #4fbfa9; --note: #e9a196;
+.ah, .ahs { --ink: #f5f7fb; --ink-2: #d7dfe9; --ink-3: #a7bad2; --accent: #8de5ef; --line-hi: #38577e; --line-hot: #6088bd; --note: #e9a196;
   --s: 2px; --ease: cubic-bezier(.2, .8, .2, 1);
   --notch: polygon(
     calc(var(--s) * 2) 0, calc(100% - var(--s) * 2) 0, calc(100% - var(--s) * 2) var(--s), calc(100% - var(--s)) var(--s),
@@ -31,9 +31,9 @@
     calc(100% - var(--s) * 2) calc(100% - var(--s)), calc(100% - var(--s) * 2) 100%, calc(var(--s) * 2) 100%,
     calc(var(--s) * 2) calc(100% - var(--s)), var(--s) calc(100% - var(--s)), var(--s) calc(100% - var(--s) * 2),
     0 calc(100% - var(--s) * 2), 0 calc(var(--s) * 2), var(--s) calc(var(--s) * 2), var(--s) var(--s), calc(var(--s) * 2) var(--s));
-  pointer-events: auto; cursor: default; box-sizing: border-box; padding: 2px; background: var(--line-hot); color: #051214; clip-path: var(--notch);
-  font: 400 12px/1.45 "Martian Mono", "Jarvis Arabic", ui-monospace, Menlo, monospace;
-  filter: drop-shadow(0 0 10px rgba(120, 255, 226, .18)) drop-shadow(0 8px 22px rgba(0, 0, 0, .45)); }
+  pointer-events: auto; cursor: default; box-sizing: border-box; padding: 2px; background: var(--line-hot); color: #061226; clip-path: var(--notch);
+  font: 400 12px/1.45 "Martian Mono", "Azurotec Arabic", ui-monospace, Menlo, monospace;
+  filter: drop-shadow(0 0 10px rgba(141, 229, 239, .18)) drop-shadow(0 8px 22px rgba(0, 0, 0, .45)); }
 .ah-in, .ahs-in { background: rgba(5, 18, 20, .97); color: var(--ink); clip-path: var(--notch); }
 /* Panels unfold on the way in and only dissolve on the way out: the entrance is a one-way keyframe, the exit
    is just the opacity transition (260 ms). */
@@ -68,8 +68,8 @@
 /* Stop asks first, in the same spot (like the panel's X buttons): pressed, it turns into Confirm for 4 s. */
 .ah-x { min-width: 26px; width: auto; }
 .ah-x > .yes { display: none; }
-.ah-x[aria-pressed="true"] { padding: 0 8px; background: #ffb4a8; color: #032722; font: 700 11px/1.25 "Martian Mono", "Jarvis Arabic", ui-monospace, Menlo, monospace; animation: ah-arm 600ms steps(2, end) 2; }
-.ah-x[aria-pressed="true"]:hover { background: #ffcbc2; color: #032722; }
+.ah-x[aria-pressed="true"] { padding: 0 8px; background: #ffb4a8; color: #07182f; font: 700 11px/1.25 "Martian Mono", "Azurotec Arabic", ui-monospace, Menlo, monospace; animation: ah-arm 600ms steps(2, end) 2; }
+.ah-x[aria-pressed="true"]:hover { background: #ffcbc2; color: #07182f; }
 .ah-x[aria-pressed="true"] > .no { display: none; }
 .ah-x[aria-pressed="true"] > .yes { display: inline; }
 @keyframes ah-arm { 50% { background: #ff8a78; } }
@@ -84,14 +84,14 @@
 .ah-q { margin: 0 0 8px; font-size: 11.5px; line-height: 1.45; color: var(--ink-2); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .ah-btns { display: flex; gap: 8px; }
 .ah-chip, .ahs-chip { all: unset; box-sizing: border-box; height: 26px; padding: 0 11px; display: inline-grid; place-items: center; cursor: pointer;
-  font: 700 11px/1.25 "Martian Mono", "Jarvis Arabic", ui-monospace, Menlo, monospace; white-space: nowrap;
+  font: 700 11px/1.25 "Martian Mono", "Azurotec Arabic", ui-monospace, Menlo, monospace; white-space: nowrap;
   --c: 4px; clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
   background: #0b2224; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--accent); transition: background-color .12s var(--ease), color .12s var(--ease); }
 .ah-chip:hover, .ahs-chip:hover { background: #12393a; color: var(--ink); }
 .ah-chip:active, .ahs-chip:active { background: #164446; color: var(--ink); }
-.ah-chip.yes { background: var(--accent); color: #032722; box-shadow: none; }
-.ah-chip.yes:hover { background: #a6ffeb; color: #032722; }
-.ah-chip.yes:active { background: #5fe0c6; color: #032722; }
+.ah-chip.yes { background: var(--accent); color: #07182f; box-shadow: none; }
+.ah-chip.yes:hover { background: #a6ffeb; color: #07182f; }
+.ah-chip.yes:active { background: #5fe0c6; color: #07182f; }
 .ah-chip:focus-visible, .ahs-chip:focus-visible { outline: 2px solid #e6fffa; outline-offset: 2px; clip-path: none; }
 .ah-chip:disabled, .ahs-chip:disabled { background: #0b2224; color: var(--ink-3); box-shadow: inset 0 0 0 1.5px var(--line-hi); cursor: default; }
 /* The made shelf: what one agent made, until it's closed. */

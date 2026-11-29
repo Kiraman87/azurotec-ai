@@ -1,8 +1,8 @@
 {
   "bundle": {
     "externalBin": [
-      "binaries/jarvis-voice",
-      "binaries/jarvis-node"
+      "binaries/azurotec-ai-voice",
+      "binaries/azurotec-ai-node"
     ],
     "linux": {
       "appimage": {

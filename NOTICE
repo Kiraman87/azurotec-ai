@@ -1,0 +1,9 @@
+Azurotec AI
+
+Based on [Jarvis](https://github.com/EricTechPro/jarvis) by Eric Tech (AGPL-3.0),
+which is based on [Roamies](https://github.com/KenKaiii/Roamies) by Ken Kai (KenKaiii).
+Agent framework: [gg-framework](https://github.com/KenKaiii/gg-framework) by Ken Kai.
+This fork was modified by Azurotec, 29 November 2026.
+
+The modified source must be offered to users under AGPL-3.0 before any distribution.
+The upstream repository is attribution, not the source of these modifications.

@@ -1,6 +1,6 @@
 {
-  "name": "jarvis-sidekick",
-  "description": "The Jarvis agent: a Node sidecar for the Jarvis desktop app (based on Roamies)",
+  "name": "azurotec-ai-sidekick",
+  "description": "The Azurotec AI agent: a Node sidecar for the Azurotec AI desktop app (based on Roamies)",
   "private": true,
   "license": "AGPL-3.0-only",
   "repository": {

@@ -1,6 +1,6 @@
 // The chosen sidekick: the LED matrix dither blob, without the drips, with the agent layer on top.
-Jarvis.register(Jarvis.ditherKit({
+Azurotec.register(Azurotec.ditherKit({
   id: 'sidekick', label: 'Sidekick', matrix: true, pixel: 1.3, glow: 0.55, speed: 80,
-  pal: [[4, 16, 18], [14, 92, 96], [40, 196, 184], [120, 255, 226], [230, 255, 250]],
-  plugin: (kit) => Jarvis.agentPlugin?.(kit) ?? null,
+  pal: [[7, 24, 47], [16, 33, 61], [36, 76, 232], [141, 229, 239], [245, 247, 251]],
+  plugin: (kit) => Azurotec.agentPlugin?.(kit) ?? null,
 }));
