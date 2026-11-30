@@ -39,7 +39,7 @@ This fork was modified by Azurotec, 29 November 2026.
 The modified source must be offered to users under AGPL-3.0 before any distribution.
 The upstream repository is attribution, not the source of these modifications.
 
-See [LICENSE](LICENSE) (unchanged AGPL-3.0) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Publish the complete modified source in a public repository before distributing this app to clients. No such publication is performed by this local rebrand.
+See [LICENSE](LICENSE) (unchanged AGPL-3.0) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The modified source of this fork is published at https://github.com/Kiraman87/azurotec-ai.
 
 `slides/` and historical artwork in `docs/art/` are upstream Eric Tech talk material retained for source completeness, not Azurotec marketing.
 
