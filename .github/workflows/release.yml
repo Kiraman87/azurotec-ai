@@ -45,7 +45,7 @@ jobs:
             bundles: app,dmg
           - os: windows-latest
             target: x86_64-pc-windows-msvc
-            bundles: nsis
+            bundles: nsis,msi
           # Ubuntu 24.04: ONNX Runtime's prebuilt library (the voice helper) needs glibc 2.38, so this is the oldest
           # base it links on, and the oldest distros it runs on (Ubuntu 24.04, Fedora 39, Debian 13).
           - os: ubuntu-24.04
@@ -322,6 +322,8 @@ jobs:
           stage "Azurotec-$P.dmg" $B/dmg/*.dmg
           stage "Azurotec-$P.app.tar.gz" $B/macos/*.app.tar.gz
           stage "Azurotec-$P-setup.exe" $B/nsis/*-setup.exe
+          stage "Azurotec-$P.msi" $B/msi/*fr-FR.msi
+          stage "Azurotec-$P-en-US.msi" $B/msi/*en-US.msi
           stage "Azurotec-$P.AppImage" $B/appimage/*.AppImage
           stage "Azurotec-$P.deb" $B/deb/*.deb
           stage "Azurotec-$P.rpm" $B/rpm/*.rpm

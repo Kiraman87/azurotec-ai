@@ -1414,6 +1414,7 @@
       case 'state': {
         const first = !state;
         state = msg;
+        window.AzurotecLocale?.set(state.locale);
         $('lite-switch').setAttribute('aria-checked', String(!!msg.lite));
         if (Azurotec.sfx) Azurotec.sfx.enabled = msg.sound !== false;
         if (first) { sidekick.setLook?.(msg.look); sidekick.setForm?.(msg.size); }

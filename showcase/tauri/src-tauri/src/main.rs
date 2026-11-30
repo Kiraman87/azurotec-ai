@@ -1529,7 +1529,7 @@ fn fallback_menu(app: &AppHandle, status: &str) {
         json!({ "id": "status", "label": status, "enabled": false }),
         json!({ "sep": true }),
         json!({ "id": "restart", "label": "Restart Azurotec" }),
-        json!({ "id": "quit", "label": "Quit Azurotec" }),
+        json!({ "id": "quit", "label": "Quitter Azurotec" }),
     ]);
 }
 
@@ -1915,8 +1915,8 @@ fn main() {
                 app.set_menu(Menu::default(app.handle())?)?;
             }
 
-            let starting = MenuItem::with_id(app, "status", "Starting Azurotec…", false, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "Quit Azurotec", true, None::<&str>)?;
+            let starting = MenuItem::with_id(app, "status", "Démarrage d’Azurotec…", false, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Quitter Azurotec", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&starting, &quit])?;
             // Left click opens the panel; right click shows the short menu.
             let mut tray = TrayIconBuilder::with_id("azurotec")

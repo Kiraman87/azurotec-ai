@@ -10,6 +10,25 @@
       "binaries/azurotec-ai-voice",
       "binaries/azurotec-ai-hands",
       "binaries/azurotec-ai-node"
-    ]
+    ],
+    "targets": [
+      "nsis",
+      "msi"
+    ],
+    "windows": {
+      "nsis": {
+        "languages": [
+          "French",
+          "English"
+        ],
+        "displayLanguageSelector": true
+      },
+      "wix": {
+        "language": [
+          "fr-FR",
+          "en-US"
+        ]
+      }
+    }
   }
 }
