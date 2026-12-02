@@ -459,3 +459,6 @@ input:focus-visible { outline: none; }
 .brand-logo { width: 48px; height: 48px; object-fit: contain; flex: none; }
 .stage .brand-logo { position: absolute; top: 24px; left: 24px; width: 80px; height: 80px; }
 a { color: var(--accent); }
+
+/* Connection guidance must remain readable beyond the two-line question hint. */
+#chat-help { font-size: 11px; line-height: 1.5; max-height: 140px; overflow-y: auto; overflow-wrap: anywhere; }

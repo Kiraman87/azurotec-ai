@@ -1,6 +1,22 @@
 // Shared UI catalog. English keys remain the complete fallback; never translate identifiers or user data.
 (() => {
   const fr = {
+  "Hi there!": "Bonjour !",
+  "Or hold": "Ou maintenez",
+  "and talk": "et parlez",
+  "Tell me more?": "Pouvez-vous m’en dire plus ?",
+  "No problem. Get to Know Me is in the Azurotec panel any time.": "Pas de problème. Retrouvez « Faisons connaissance » dans le panneau Azurotec à tout moment.",
+  "I need a brain first": "Connectez une IA",
+  "Connect an AI account in the Azurotec panel, then try Get to Know Me again.": "Ouvrez « Connecter une IA » ou le panneau Azurotec → Modèle pour connecter Claude, ChatGPT ou une clé API Gemini.",
+  "That didn't work": "La connexion a échoué",
+  "I couldn't reach the AI. Try Get to Know Me from the Azurotec panel in a moment.": "Impossible de joindre l’IA. Vérifiez votre compte ou votre clé API dans « Connecter une IA » ou le panneau Azurotec → Modèle.",
+  "Saved to memory": "Enregistré en mémoire",
+  "Searched the web": "Recherche sur le Web",
+  "what's a good name for the new release?": "quel nom choisir pour la nouvelle version ?",
+  "Couldn't finish: read budget.xlsx": "Lecture impossible : budget.xlsx",
+  "Looked at your screen": "Écran consulté",
+  "what does this error mean": "que signifie cette erreur",
+
   "Home": "Accueil",
   "Memory": "Mémoire",
   "Abilities": "Capacités",
@@ -400,5 +416,9 @@
     return text;
   };
   const replyLanguage = value => `Reply in ${locale(value) === 'fr' ? 'French' : 'English'} by default, following the selected UI language. Use another language only if the user explicitly requests it.`;
-  globalThis.AzurotecI18n = { locale, t, replyLanguage, fr };
+  const questionCount = (n, total, lang = 'fr') => locale(lang) === 'en' ? `Question ${n} of ${total}` : `Question ${n} sur ${total}`;
+  const usageLabel = (requests, tokens, lang = 'fr') => locale(lang) === 'en'
+    ? `Today: ${requests} request${requests === 1 ? '' : 's'} · ${tokens} tokens`
+    : `Aujourd’hui : ${requests} requête${requests === 1 ? '' : 's'} · ${tokens} jetons`;
+  globalThis.AzurotecI18n = { locale, t, replyLanguage, questionCount, usageLabel, fr };
 })();

@@ -4,6 +4,7 @@
 // opened in a plain browser it runs a simulated preview instead.
 (() => {
   'use strict';
+  const t = (text) => AzurotecI18n.t(text, document.documentElement.lang || 'fr');
   const $ = (id) => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -66,6 +67,7 @@
   // Short speech bubble above the head, typed out with the Sidekick's voice blips.
   let quipText = '', quipShown = 0, quipUntil = 0;
   function quip(text, secs = 2.4) {
+    text = t(text);
     quipText = text; quipShown = 0; quipUntil = clock + secs + text.length * 0.035;
     quipEl.textContent = '';
     quipEl.classList.add('on');
@@ -1108,6 +1110,7 @@
     skip() {
       if (chat.over()) return false;
       send({ type: 'chat_skip' });
+      $('chat-help').hidden = true;
       chat.status = 'skipped';
       Azurotec.voiceOut?.stop();
       chat.render();
@@ -1137,14 +1140,21 @@
         chat.status = msg.status;
         if (msg.n != null) { chat.n = msg.n; chat.total = msg.total; }
       } else if (msg.kind === 'chat_turn') {
+        $('chat-help').textContent = msg.help || '';
+        $('chat-help').hidden = !msg.help;
         Object.assign(chat, { status: 'asking', n: msg.n, total: msg.total, lead: msg.lead, question: msg.question, hint: msg.hint });
         // The sidecar's split is the final word; it matches what's streamed, so this only finishes it off.
-        reveal.to('chat-lead', msg.lead || ''); reveal.to('chat-q', msg.question || 'Tell me more?'); reveal.to('chat-hint', msg.hint || '');
+        if (msg.help) {
+          reveal.now('chat-lead', msg.lead || ''); reveal.now('chat-q', msg.question || t('Tell me more?')); reveal.now('chat-hint', '');
+        } else {
+          reveal.to('chat-lead', msg.lead || ''); reveal.to('chat-q', msg.question || t('Tell me more?')); reveal.to('chat-hint', msg.hint || '');
+        }
         $('chat-say').textContent = [msg.lead, msg.question].filter(Boolean).join(' ');
         if (at('chat')) setTimeout(() => $('chat-input').focus({ preventScroll: true }), 50);
       } else if (msg.kind === 'chat_done') {
+        $('chat-help').hidden = true;
         Object.assign(chat, { status: msg.skipped ? 'skipped' : 'done', done: msg.text ?? '', facts: msg.facts ?? [] });
-        if (!msg.skipped) { reveal.to('chat-lead', chat.done); reveal.to('chat-hint', ''); reveal.dim('chat-q'); reveal.to('chat-q', 'Nice to meet you'); $('chat-say').textContent = `Nice to meet you. ${chat.done}`; }
+        if (!msg.skipped) { reveal.to('chat-lead', chat.done); reveal.to('chat-hint', ''); reveal.dim('chat-q'); reveal.to('chat-q', t('Nice to meet you')); $('chat-say').textContent = `${t('Nice to meet you')}. ${chat.done}`; }
         if (at('chat') && !msg.skipped) act('hype');
       } else if (msg.kind === 'chat_facts') chat.facts = msg.facts ?? [];
       chat.render();
@@ -1170,7 +1180,7 @@
     },
     render() {
       const st = chat.status, asking = st === 'asking', thinking = st === 'thinking';
-      $('chat-count').textContent = chat.over() ? '' : `Question ${Math.min(chat.total, chat.n + 1)} of ${chat.total}`;
+      $('chat-count').textContent = chat.over() ? '' : AzurotecI18n.questionCount(Math.min(chat.total, chat.n + 1), chat.total, document.documentElement.lang);
       // On its own (from the menu), the LED bar counts the questions instead of the setup steps.
       if (MODE === 'chat') {
         const done = chat.over() ? chat.total : chat.n;
@@ -1183,8 +1193,8 @@
         no_model: ['I need a brain first', 'Connect an AI account in the Azurotec panel, then try Get to Know Me again.'],
         failed: ["That didn't work", "I couldn't reach the AI. Try Get to Know Me from the Azurotec panel in a moment."],
       };
-      if (FIXED[st] && chat.fixed !== st) { chat.fixed = st; reveal.now('chat-q', FIXED[st][0]); reveal.now('chat-lead', FIXED[st][1]); reveal.now('chat-hint', ''); }
-      else if (thinking && !chat.n && !reveal.shown('chat-q')) reveal.now('chat-q', 'Getting to know you');
+      if (FIXED[st] && chat.fixed !== st) { chat.fixed = st; reveal.now('chat-q', t(FIXED[st][0])); reveal.now('chat-lead', t(FIXED[st][1])); reveal.now('chat-hint', ''); }
+      else if (thinking && !chat.n && !reveal.shown('chat-q')) reveal.now('chat-q', t('Getting to know you'));
       $('chat-form').hidden = chat.over();
       $('chat-input').disabled = !asking;
       chat.slots();
@@ -1200,6 +1210,8 @@
     },
     // The talk keys answer too: hold, speak, let go.
     voiceHint() {
+      $('chat-talk-before').textContent = t('Or hold');
+      $('chat-talk-after').textContent = t('and talk');
       const can = !!(state?.voice && state.keys && (isMac() || state.voiceModel?.status === 'ready'));
       $('chat-talk').hidden = !can;
       if (can) $('chat-talk-keys').replaceChildren(capsEl(capsFor(state.keys.talk)));

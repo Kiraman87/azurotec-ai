@@ -372,11 +372,11 @@
   function recentList() {
     const { box, nav } = paged('recent', state.recent, (r) => el('li', { className: `item ${r.kind}` },
       el('span', { className: 'mark', 'aria-hidden': 'true' }),
-      el('span', { className: 'text', dir: 'auto', textContent: r.kind === 'ask' ? `“${r.text}”` : r.text, title: r.text }),
+      el('span', { className: 'text', dir: 'auto', textContent: r.kind === 'ask' ? `“${state.demo ? AzurotecI18n.t(r.text, state.locale) : r.text}”` : state.demo ? AzurotecI18n.t(r.text, state.locale) : r.text, title: state.demo ? AzurotecI18n.t(r.text, state.locale) : r.text }),
       el('span', { className: 'meta', textContent: ago(r.at) })), { label: 'Recent' });
     return [
       el('div', { className: 'group paged' }, el('div', { className: 'ghead' }, el('h2', { textContent: 'Recent' })), box),
-      foot(state.usage ? el('p', { className: 'usage', textContent: `Today: ${state.usage.requests} request${state.usage.requests === 1 ? '' : 's'} · ${tokens(state.usage.tokens)} tokens` }) : null, nav),
+      foot(state.usage ? el('p', { className: 'usage', textContent: AzurotecI18n.usageLabel(state.usage.requests, tokens(state.usage.tokens), state.locale) }) : null, nav),
     ];
   }
 
@@ -1358,6 +1358,7 @@
         ...(q.has('local') ? [{ id: 'gpu-box', label: 'GPU box', custom: true, baseUrl: 'http://192.168.1.40:8000/v1', on: true, note: 'None marked as seeing images. Re-add to change.' }] : []),
       ],
       loggingIn: null,
+      demo: true,
       recent: [
         { at: at - 20e3, kind: 'did', text: 'Saved to memory' },
         { at: at - 25e3, kind: 'did', text: 'Searched the web' },

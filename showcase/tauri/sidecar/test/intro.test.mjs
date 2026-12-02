@@ -74,3 +74,23 @@ console.log('intro tests: passed');
   assert.ok(!beats.some((b) => b.marks.some((m) => m.action || m.at)), 'nothing to click and nothing on the screen to find');
   console.log('showcase tests: passed');
 }
+
+// Static turns and model openers respect the UI language, including the default French locale.
+{
+  const { FALLBACK_QUESTIONS, FALLBACK_OPENERS, fallbackTurn, introHelp } = await import('../intro.mjs');
+  for (const locale of ['fr', 'en']) {
+    assert.equal(FALLBACK_QUESTIONS[locale].length, QUESTIONS);
+    for (let n = 0; n < QUESTIONS; n++) {
+      const turn = fallbackTurn(n, locale, 'no_model');
+      assert.ok(turn.question.endsWith('?'));
+      assert.equal(turn.lead, n === 0 ? FALLBACK_OPENERS[locale] : '');
+      assert.match(turn.help, /Claude Code.*140.*ChatGPT.*https:\/\/aistudio.google.com\/apikey/);
+      assert.ok(!turn.help.includes('Codex'));
+    }
+    assert.match(FALLBACK_QUESTIONS[locale].at(-1), /ChatGPT.*Claude.*Gemini/);
+  }
+  assert.match(fallbackTurn(0).question, /travaillez/);
+  assert.match(introHelp('failed'), /Impossible de joindre.*clé API/);
+  assert.match(introHelp('no_model', 'en'), /No AI is connected.*Model/);
+  assert.match(openNote('Ken', 'Azurotec', 'fr'), /Bonjour.*travaillez/);
+}

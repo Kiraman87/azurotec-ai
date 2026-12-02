@@ -45,7 +45,9 @@ function openGuide({ pick = null, brainAuto = true } = {}) {
     get() { return (this.querySelector('option[selected]') ?? this.querySelector('option'))?.getAttribute('value') ?? ''; },
     set(v) { for (const o of this.querySelectorAll('option')) o.toggleAttribute('selected', o.getAttribute('value') === String(v)); } });
   w.window.HTMLElement.prototype.getBoundingClientRect = () => ({ top: 0, left: 0, width: 10, height: 10, right: 10, bottom: 10 });
-  vm.runInContext(fs.readFileSync(new URL('onboarding.js', ROOT), 'utf8'), vm.createContext(page));
+  const context = vm.createContext(page);
+  vm.runInContext(fs.readFileSync(new URL('../companion/i18n.js', ROOT), 'utf8'), context);
+  vm.runInContext(fs.readFileSync(new URL('onboarding.js', ROOT), 'utf8'), context);
   const $ = (id) => w.document.getElementById(id);
   return {
     sent, calls, logs, $, doc: w.document,
@@ -254,3 +256,22 @@ const FAKE_KEY = 'sk-cp12-GUIDE-0123456789abcdef';
   assert.equal(h.$('next').disabled, false);
 }
 console.log('cp11-12-guide: CP-11 onboarding flow and CP-12 pasted keys ok');
+
+// The offline question and full connection guidance render immediately, before any animation frame.
+{
+  const g = openGuide();
+  g.reply(state({ step: 7 }));
+  const { fallbackTurn } = await import('../intro.mjs');
+  g.reply(fallbackTurn(0));
+  assert.match(g.$('chat-q').textContent, /Sur quoi travaillez-vous/);
+  assert.equal(g.$('chat-count').textContent, 'Question 1 sur 4');
+  assert.match(g.$('chat-help').textContent, /Claude Code.*140.*ChatGPT/);
+  assert.equal(g.$('chat-help').hidden, false);
+  assert.equal(g.$('chat-busy').hidden, true);
+  assert.equal(g.$('chat-input').disabled, false);
+  assert.equal(g.$('chat-talk-before').textContent, 'Ou maintenez');
+  g.click('skip');
+  assert.equal(g.$('chat-q').textContent, 'Plus tard');
+  assert.equal(g.$('chat-help').hidden, true);
+  assert.equal(g.$('next').disabled, false);
+}

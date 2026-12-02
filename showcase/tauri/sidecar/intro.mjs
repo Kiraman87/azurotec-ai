@@ -10,13 +10,36 @@ const NOTE = '[Getting to know you: a note from the app, not typed by the user]'
 // me: its own name, its look's (Azurotec, Sarah…).
 export const opener = (name, me = 'Azurotec') => `Hi ${name}, I'm ${me}! I'm here to help you get things done and keep you on track, whatever you're going for. I'm just curious about you, so I've got four quick questions. What are you working on these days?`;
 
+// Four deterministic turns keep setup usable without a working provider.
+export const FALLBACK_QUESTIONS = {
+  fr: ["Sur quoi travaillez-vous en ce moment ?", "Quelles applications ou quels projets occupent vos journées ?", "Quel objectif concret aimeriez-vous atteindre ?", "Dernière question : avez-vous déjà utilisé des assistants IA, comme ChatGPT, Claude ou Gemini ?"],
+  en: ["What are you working on these days?", "Which apps or projects fill your days?", "What concrete goal would you like to reach?", "Last question: have you used AI helpers before, like ChatGPT, Claude or Gemini?"],
+};
+export const FALLBACK_OPENERS = {
+  fr: "Bonjour ! Faisons connaissance avec quatre questions rapides.",
+  en: "Hi! Let's get to know each other with four quick questions.",
+};
+export function introHelp(reason, locale = 'fr') {
+  const en = locale === 'en';
+  const issue = reason === 'no_model'
+    ? (en ? 'No AI is connected yet.' : 'Aucune IA n’est encore connectée.')
+    : (en ? 'Could not reach the AI. Check your sign-in or API key.' : 'Impossible de joindre l’IA. Vérifiez votre connexion au compte ou votre clé API.');
+  return issue + ' ' + (en
+    ? 'Open “Connect AI” in setup or the Azurotec panel → Model. Sign in with Claude (Claude account; the app downloads Claude Code, about 140 MB, then opens login) or ChatGPT, or paste a Gemini API key (free at https://aistudio.google.com/apikey) or another provider key. You can answer these questions or skip them.'
+    : 'Ouvrez « Connecter une IA » dans la configuration ou le panneau Azurotec → Modèle. Connectez votre compte Claude (l’application télécharge Claude Code, environ 140 Mo, puis ouvre la connexion) ou ChatGPT, ou collez une clé API Gemini (gratuite sur https://aistudio.google.com/apikey) ou celle d’un autre fournisseur. Vous pouvez répondre à ces questions ou les passer.');
+}
+export function fallbackTurn(n, locale = 'fr', reason = 'failed') {
+  const lang = locale === 'en' ? 'en' : 'fr';
+  return { kind: 'chat_turn', n, total: QUESTIONS, lead: n === 0 ? FALLBACK_OPENERS[lang] : '', question: FALLBACK_QUESTIONS[lang][n], hint: '', help: introHelp(reason, lang) };
+}
+
 const RULES = (name) => `This is a short, relaxed get-to-know-you chat; ${name} just set you up. Be a curious friend who happens to be a little pixel creature on their screen, not an interviewer or a coach. You want the general shape of their days: what they do, what they're working on or learning, the apps and projects they live in (by name), and ONE real goal in their words (a launch, a number, a deadline, a thing they want to exist; doing their job well is a full answer, never push for a bigger dream). Never assume they run a business. Never ask about their personal life, what's blocking them, how they'll get there, or their name. No tools this chat. Keep it in bubbles: no "- " lines, no dashes of any kind.
 SKIPPING: if they want to skip, stop or get out of this chat (any words, any language), let them: ONE short friendly line with no question in it, and nothing else. Don't argue or ask why.
 REQUESTS: if instead of answering they ask you to do something (open, find, write anything), don't do it now and give no links: say in a few words it's a good one to ask you right after these questions, then ask your question again. A request is not an answer, so save nothing from it.`;
 
 /** The first turn: the model says the fixed opener, so it's part of the conversation. */
-export const openNote = (name, me) => `${NOTE} ${RULES(name)}
-Say EXACTLY this, word for word, nothing before or after: "[wave] ${opener(name, me)}"`;
+export const openNote = (name, me, locale = 'en') => `${NOTE} ${RULES(name)}
+Say EXACTLY this, word for word, nothing before or after: "[wave] ${locale === 'en' ? opener(name, me) : `${FALLBACK_OPENERS.fr} ${FALLBACK_QUESTIONS.fr[0]}`}"`;
 
 /** The hidden note that goes with answer `n` (1-based) of QUESTIONS. */
 export function answerNote(n, name) {

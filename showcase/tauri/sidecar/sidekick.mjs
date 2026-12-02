@@ -45,7 +45,7 @@ import { downloadModel, isReady, modelDir, sizeLabel, totalBytes } from './voice
 import { SLOW_TOOLS, copyText, createTools, expand, fitImage, imageBlock, oneYesNoAtATime, winOpen } from './tools.mjs';
 import { describeMarks } from './marks.mjs';
 import { faviconFor } from './draw.mjs';
-import { QUESTIONS, openNote, answerTurn, wantsSkip, endsChat, splitTurn, plain, stripNote, tourBeats, goalFrom, showcaseBeats } from './intro.mjs';
+import { fallbackTurn, QUESTIONS, openNote, answerTurn, wantsSkip, endsChat, splitTurn, plain, stripNote, tourBeats, goalFrom, showcaseBeats } from './intro.mjs';
 import { SpeechText, CueFilter, VOICE_CUES, LISTEN_SECS, listenWait, listensAfter } from './speech.mjs';
 import { createSpeaker, voiceProblemText, voiceWhy } from './speaker.mjs';
 import { LITE_BUDGET, LITE_TOOLS, LITE_TURNS, liteSystem } from './lite.mjs';
@@ -2807,28 +2807,69 @@ function takeSnap() {
 let introKnown = new Set(); // facts that existed before the chat, so the end can show only what it learned
 let beforeIntro = null; // the conversation the chat interrupted: it carries on afterwards
 const introFacts = () => listFacts().filter((f) => !introKnown.has(f.id)).map((f) => ({ id: f.id, text: f.text }));
+function showIntroFallback(me) {
+  const turn = fallbackTurn(me.n, config.locale, me.fallback);
+  me.fallbackMessages.push({ role: 'assistant', content: [{ type: 'text', text: `${turn.lead} ${turn.question}`.trim() }] });
+  ob(turn);
+}
+function introFallback(me, reason) {
+  if (intro !== me) return;
+  me.fallback = reason;
+  clearTimeout(me.timer);
+  if (me.requested) controller?.abort();
+  if (me.n >= QUESTIONS) {
+    config.introDone = true; saveConfig();
+    endIntro();
+    return ob({ kind: 'chat_done', text: config.locale === 'en' ? 'Thanks for your answers!' : 'Merci pour vos réponses !', facts: [] });
+  }
+  showIntroFallback(me);
+}
+async function introRequest(me, request) {
+  me.timer = setTimeout(() => introFallback(me, 'failed'), 4000);
+  try {
+    await request();
+    if (intro !== me || me.fallback) return;
+    if (lastFailed || !plain(lastReply) || (me.n === 0 && !splitTurn(lastReply).question)) return introFallback(me, 'failed');
+    await introTurn();
+  } catch {
+    if (!me.fallback) introFallback(me, 'failed');
+  } finally { clearTimeout(me.timer); }
+}
 async function startIntro() {
   if (intro) return ob({ kind: 'chat_state', status: 'busy' });
-  await refreshAuth();
-  if (!ensureModel()) return ob({ kind: 'chat_state', status: 'no_model' });
-  intro = { n: 0 };
+  const me = intro = { n: 0, fallback: null, fallbackMessages: [] };
   introKnown = new Set(listFacts().map((f) => f.id));
   beforeIntro = session?.messages.length ? session : null;
   freshSession(null);
   session.kind = 'intro';
   ob({ kind: 'chat_state', status: 'thinking', n: 0, total: QUESTIONS });
-  await enqueue(openNote(userName, lookName()));
-  introTurn();
+  await introRequest(me, async () => {
+    await refreshAuth();
+    if (intro !== me || me.fallback) return;
+    if (!ensureModel()) return introFallback(me, 'no_model');
+    me.requested = true;
+    await enqueue(openNote(userName, lookName(), config.locale));
+  });
 }
 // However it ends, the chat's notes and questions don't steer what comes next (what it learned is in memory):
 // the conversation from before it carries on, or a clean one if there wasn't one.
 // Resolves once the memory pass over the chat is done (right away if they never answered).
 function endIntro() {
   if (!intro) return Promise.resolve([]);
-  const answered = intro.n > 0;
+  clearTimeout(intro.timer);
+  const me = intro, old = session;
+  const answered = me.n > 0;
   intro = null;
   controller?.abort();
-  const learned = freshSession(answered ? 'intro' : null);
+  let learned = freshSession(answered && !me.fallback ? 'intro' : null);
+  if (me.fallback && answered) {
+    // The aborted stream may still be unwinding. Keep offline answers separate until it settles.
+    learned = running.then(() => {
+      old.messages.push(...me.fallbackMessages);
+      saveSession(old);
+      return memoryPass(old, 'intro');
+    }).catch((e) => console.error('intro memory', e));
+  }
   if (beforeIntro) session = beforeIntro;
   beforeIntro = null;
   menu();
@@ -2838,7 +2879,7 @@ function endIntro() {
 async function introTurn() {
   const me = intro;
   if (!me) return;
-  if (lastFailed) { endIntro(); return ob({ kind: 'chat_state', status: 'failed' }); }
+  if (lastFailed || !plain(lastReply)) return introFallback(me, 'failed');
   const last = me.n >= QUESTIONS || (me.n > 0 && endsChat(lastReply));
   if (last) {
     config.introDone = true; saveConfig();
@@ -2852,12 +2893,18 @@ async function introTurn() {
 }
 async function introAnswer(text) {
   const me = intro;
-  if (!me || !text || busy) return;
+  if (!me || !text || (busy && !me.fallback)) return;
   if (wantsSkip(text)) { endIntro(); config.introDone = true; saveConfig(); return ob({ kind: 'chat_done', skipped: true, facts: [] }); }
   const n = ++me.n;
+  if (me.fallback) {
+    me.fallbackMessages.push({ role: 'user', content: text });
+    if (n < QUESTIONS) return showIntroFallback(me);
+    config.introDone = true; saveConfig();
+    endIntro();
+    return ob({ kind: 'chat_done', text: config.locale === 'en' ? 'Thanks for your answers!' : 'Merci pour vos réponses !', facts: [] });
+  }
   ob({ kind: 'chat_state', status: 'thinking', n, total: QUESTIONS });
-  await enqueue(answerTurn(n, userName, text));
-  if (intro === me) await introTurn();
+  await introRequest(me, () => enqueue(answerTurn(n, userName, text)));
 }
 
 // ---------- setup guide ----------
