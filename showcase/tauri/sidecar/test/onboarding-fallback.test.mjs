@@ -18,6 +18,7 @@ function harness({ configured = true, failed = false, stalled = false } = {}) {
   const pending = new Promise(resolve => { finish = resolve; });
   const context = vm.createContext({
     fallbackTurn, QUESTIONS, openNote, answerTurn, wantsSkip, endsChat, splitTurn, plain,
+    problem: (area, err) => events.push({ kind: 'problem', detail: err.message }), PROVIDER_LABELS: {},
     running: Promise.resolve(), saveSession() {}, memoryPass: async () => [],
     intro: null, config: { locale: 'fr' }, session: { messages: [] }, busy: false,
     userName: 'Test', lookName: () => 'Azurotec', listFacts: () => [],
@@ -43,6 +44,7 @@ for (const opts of [{ configured: false }, { failed: true }]) {
   const run = h.context.startIntro();
   await Promise.resolve();
   h.expire();
+  assert.match(h.events.find(e => e.kind === 'problem').detail, /4 seconds/);
   assert.equal(h.events.at(-1).kind, 'chat_turn');
   await h.context.introAnswer('Des projets');
   assert.equal(h.events.at(-1).n, 1);

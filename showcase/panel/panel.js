@@ -576,6 +576,15 @@
     return el('div', { className: 'effort' }, el('p', { className: 'sub', textContent: 'Effort' }), range, ticks, hintEl);
   }
   function modelPage() {
+    const translate = window.AzurotecI18n.t;
+    const current = state.providers.find(p => p.id === state.model?.provider);
+    const status = current?.on ? [current.label, current.signedIn ? (current.id === 'openai' ? 'ChatGPT' : current.id === 'anthropic' ? 'Claude' : translate('Signed in')) : translate('API key'), translate('Credentials saved; request not verified')].join(' · ') : translate('Not connected');
+    const diagnostic = el('div', { className: 'group', 'data-k': 'model-diagnostic' },
+      el('p', { textContent: `${translate('Connection status')}: ${status}` }),
+      state.problem ? el('div', {},
+        el('p', { textContent: `${translate('Last error')} (${state.problem.provider ?? ''}, ${state.problem.code}): ${translate(state.problem.text ?? '')}` }),
+        el('pre', { className: 'model-error-detail', textContent: state.problem.detail ?? '' }),
+        link('Copy last error', copyProblem, { k: 'model-copy-problem' })) : null);
     const on = state.providers.filter((p) => p.on);
     const model = state.model ? `${state.model.provider}:${state.model.id}` : '';
     const select = on.length ? el('span', { className: 'px field select' },
@@ -604,8 +613,8 @@
     const tabs = [['default', 'Default'], hybrid ? ['hybrid', 'Hybrid'] : null, crew ? ['crew', 'Subagents'] : null, backups ? ['backups', 'Backups'] : null, ['accounts', 'Accounts']].filter(Boolean);
     const t = pageTab('model', tabs, on.length ? 'default' : 'accounts');
     const head = el('div', { className: 'mhead' }, tabRow('Model', 'model-panel', tabs, t, (id) => { ui.tabs.model = id; }));
-    if (t === 'accounts') return [head, tabPanel('model-panel', t, el('div', { className: 'group paged' }, el('div', { className: 'ghead' }, el('p', { textContent: 'Sign in to use their models.' })), box)), foot(null, nav)];
-    return [head, tabPanel('model-panel', t, ...(t === 'hybrid' ? [hybrid] : t === 'crew' ? [crew] : t === 'backups' ? [backups] : [group(null, 'Which AI answers you.', null,
+    if (t === 'accounts') return [head, diagnostic, tabPanel('model-panel', t, el('div', { className: 'group paged' }, el('div', { className: 'ghead' }, el('p', { textContent: 'Sign in to use their models.' })), box)), foot(null, nav)];
+    return [head, diagnostic, tabPanel('model-panel', t, ...(t === 'hybrid' ? [hybrid] : t === 'crew' ? [crew] : t === 'backups' ? [backups] : [group(null, 'Which AI answers you.', null,
       select ?? el('p', { className: 'empty', textContent: 'Sign in on the Accounts tab first.' }),
       effortRow('default', model, true),
       toggle('Lite mode', 'For small or local models. Fewer features.', state.lite, () => act('lite'), 'lite'))]))];

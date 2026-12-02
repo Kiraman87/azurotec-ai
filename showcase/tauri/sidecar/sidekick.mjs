@@ -573,7 +573,7 @@ let retryNext = null;
 const crewNow = () => (config.subagents ? activeCrew(config.crew, crewRunnable, hybridActive() ? config.heavy : null) : []);
 // Codex (headless) is an engine for subagents only, never the chat's model: checked once per panel open.
 let codexState = { ok: false, reason: 'Checking for the Codex CLI…' };
-const refreshCodex = () => probeCodex(resolveCodex()).then((st) => { const was = JSON.stringify(codexState); codexState = st; if (JSON.stringify(st) !== was) panel(); }, () => {});
+const refreshCodex = () => refreshAuth({ cached: true }).then(() => probeCodex(resolveCodex(), { appSignedIn: !!oauthOn.get('openai') })).then((st) => { const was = JSON.stringify(codexState); codexState = st; if (JSON.stringify(st) !== was) panel(); }, () => {});
 const crewRunnable = (p, id) => (p === 'codex' ? codexState.ok && codexModels(codexState).some((m) => m.id === id) : runnableSpec(p, id));
 const hybridActive = () => !!config.hybrid && hybridOn(config.heavy);
 const runnableSpec = (p, id) => canRun(p, id) || (p === 'local' && !!signedIn.get('local') && !!parseLocalModelId(id ?? ''));
@@ -1314,7 +1314,7 @@ const logLine = (kind, data) => {
 let lastProblem = null;
 function problem(area, err, ctx = {}) {
   const p = explain(area, err, ctx);
-  lastProblem = { area, code: p.code, text: p.text, raw: p.raw, at: Date.now() };
+  lastProblem = { area, code: p.code, text: p.text, raw: redact(p.raw), provider: config.provider, at: Date.now() };
   logLine('problem', { code: p.code, area, known: p.known, raw: redact(p.raw).slice(0, 2000) });
   panel();
   return p;
@@ -1392,7 +1392,13 @@ async function readyAgent() {
   try { cc = await claudeCodeRoute(); } catch (e) { return aloud(problem('reply', e, { who: PROVIDER_LABELS[config.provider] })); }
   if (agent && agentRoute !== (cc ? 'claude-code' : 'api')) agent = null; // signed in or out of Claude meanwhile
   if (!agent) {
-    try { const c = await credsFor(); credsBaseUrl = c.baseUrl; credsAccountId = c.accountId; } catch { credsBaseUrl = undefined; credsAccountId = undefined; }
+    try {
+      const c = cc ? {} : await credsFor();
+      credsBaseUrl = c.baseUrl; credsAccountId = c.accountId;
+    } catch (err) {
+      credsBaseUrl = undefined; credsAccountId = undefined;
+      return aloud(problem('reply', err, { who: PROVIDER_LABELS[config.provider] }));
+    }
     makeAgent(cc);
   }
   return null;
@@ -1464,10 +1470,12 @@ async function prompt(text, image = null, note = '', byVoice = false, news = nul
   if (retrying) { retryInfo = retrying; if (session?.messages?.at(-1)?.role === 'user') session.messages.pop(); agent = null; }
   const handoff = routeForTurn(turnWords || '(system)');
   if (retrying) retryInfo = null;
+  const requestIntro = intro;
   const notReady = await readyAgent();
+  if (requestIntro && (intro !== requestIntro || requestIntro.fallback)) return;
   // Told once its turn starts, however it goes: the corner and the live state still have the result, so no retries.
   desk.started(news);
-  if (notReady) return say(notReady, 'concerned');
+  if (notReady) { lastFailed = true; return say(notReady, 'concerned'); }
   busy = true; quiet = false; autoTurn = null;
   saidPending = true; clearTimeout(saidCap); stir();
   holdWake(true);
@@ -1555,7 +1563,7 @@ async function prompt(text, image = null, note = '', byVoice = false, news = nul
       reply.push(t); if (fresh) { lastReply = ''; fresh = false; } lastReply += t;
     };
     const ctl = controller;
-    watch = stallWatch(STALL_MS, () => { stalled = true; logLine('stalled', { turn, ms: Date.now() - use.t }); ctl.abort(); });
+    watch = stallWatch(STALL_MS, () => { stalled = true; problem('reply', new Error('Model request timed out after 120 seconds'), { who: PROVIDER_LABELS[config.provider] }); logLine('stalled', { turn, ms: Date.now() - use.t }); ctl.abort(); });
     for await (const e of agentEvents(agent.prompt(content))) {
       watch.event(e);
       if (e.type === 'text_delta') {
@@ -1636,6 +1644,7 @@ async function prompt(text, image = null, note = '', byVoice = false, news = nul
     learnAfter = !config.lite && shouldLearn({ on: config.learnSkills !== false, okTools: learn.ok, errors: learn.bad, aborted: stalled || controller.signal.aborted, system: !turnWords, saved: learn.saved });
     logLine('request_done', { turn, ms: Date.now() - use.t, calls: use.calls, tools: use.tools, in: use.in, cacheRead: use.cacheRead, cacheWrite: use.cacheWrite, out: use.out });
   } catch (err) {
+    const requestProblem = !controller.signal.aborted ? problem('reply', err, { who: PROVIDER_LABELS[config.provider] }) : null;
     lastFailed = true;
     hatchOff();
     if (controller.signal.aborted) voice?.abort(); else { spoken?.flush(); voice?.end(); }
@@ -1653,8 +1662,8 @@ async function prompt(text, image = null, note = '', byVoice = false, news = nul
     if (retryNext) ui({ kind: 'agent', e: { type: 'done' } });
     else if (controller.signal.aborted && quiet) ui({ kind: 'agent', e: { type: 'done' } });
     else {
-      const msg = stalled ? stallMessage() : controller.signal.aborted ? 'Okay, stopping.' : aloud(problem('reply', err, { who: PROVIDER_LABELS[config.provider] }));
-      console.error('prompt failed', err);
+      const msg = stalled ? stallMessage() : controller.signal.aborted ? 'Okay, stopping.' : aloud(requestProblem);
+      console.error('prompt failed', redact(String(err?.stack ?? err)));
       ui({ kind: 'agent', e: { type: 'error', message: msg, speech: voice?.id ?? null } });
     }
   } finally {
@@ -2358,7 +2367,7 @@ function panelState() {
     update: { available: update.available, installing: update.installing, checking: update.checking, result: update.result, page: update.page, done: update.done },
     intro: !!intro,
     // The latest error anyone saw, for Copy last error.
-    problem: lastProblem ? { code: lastProblem.code, at: lastProblem.at } : null,
+    problem: lastProblem ? { code: lastProblem.code, at: lastProblem.at, provider: lastProblem.provider, text: redact(lastProblem.text), detail: redact(lastProblem.raw).slice(0, 2000) } : null,
   };
 }
 
@@ -2825,13 +2834,18 @@ function introFallback(me, reason) {
   showIntroFallback(me);
 }
 async function introRequest(me, request) {
-  me.timer = setTimeout(() => introFallback(me, 'failed'), 4000);
+  me.timer = setTimeout(() => {
+    if (intro !== me || me.fallback) return;
+    problem('reply', new Error('Intro request timed out after 4 seconds'), { who: PROVIDER_LABELS[config.provider] });
+    introFallback(me, 'failed');
+  }, 4000);
   try {
     await request();
     if (intro !== me || me.fallback) return;
     if (lastFailed || !plain(lastReply) || (me.n === 0 && !splitTurn(lastReply).question)) return introFallback(me, 'failed');
     await introTurn();
-  } catch {
+  } catch (err) {
+    problem('reply', err, { who: PROVIDER_LABELS[config.provider] });
     if (!me.fallback) introFallback(me, 'failed');
   } finally { clearTimeout(me.timer); }
 }

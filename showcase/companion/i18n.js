@@ -1,6 +1,12 @@
 // Shared UI catalog. English keys remain the complete fallback; never translate identifiers or user data.
 (() => {
   const fr = {
+  "Connection status": "État de connexion",
+  "Credentials saved; request not verified": "Identifiants enregistrés ; requête non vérifiée",
+  "Not connected": "Non connecté",
+  "Last error": "Dernière erreur",
+  "API key": "Clé API",
+  "ChatGPT is connected in Azurotec. For Codex subagents, run codex login in a terminal.": "ChatGPT est connecté dans Azurotec. Pour les sous-agents Codex, lancez codex login dans un terminal.",
   "Hi there!": "Bonjour !",
   "Or hold": "Ou maintenez",
   "and talk": "et parlez",

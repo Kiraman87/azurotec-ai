@@ -58,23 +58,43 @@ const run = (bin, args, timeout = 10_000) => new Promise((resolve) => {
 
 /** The Codex CLI to run: { bin, args } (args go before codex's own). On Windows npm's codex.cmd can't be spawned
  *  without a shell, so its script is run with this Node instead. */
-export function resolveCodex(env = process.env) {
-  if (process.platform !== 'win32') return { bin: 'codex', args: [] };
-  for (const dir of String(env.PATH ?? env.Path ?? '').split(path.delimiter).filter(Boolean)) {
-    if (!fs.existsSync(path.join(dir, 'codex.cmd'))) continue;
-    const js = path.join(dir, 'node_modules', '@openai', 'codex', 'bin', 'codex.js');
-    if (fs.existsSync(js)) return { bin: process.execPath, args: [js] };
+export function resolveCodex(env = process.env, { platform = process.platform, exists = fs.existsSync, node = process.execPath } = {}) {
+  if (platform !== 'win32') return { bin: 'codex', args: [] };
+  const join = path.win32.join;
+  const home = env.USERPROFILE;
+  const dirs = [...String(env.PATH ?? env.Path ?? '').split(';'),
+    env.APPDATA && join(env.APPDATA, 'npm'), env.LOCALAPPDATA && join(env.LOCALAPPDATA, 'npm'),
+    home && join(home, '.local', 'bin'), home && join(home, '.cargo', 'bin'),
+    env.LOCALAPPDATA && join(env.LOCALAPPDATA, 'Microsoft', 'WinGet', 'Links')];
+  for (const raw of new Set(dirs.filter(Boolean))) {
+    const dir = raw.replace(/^"|"$/g, '');
+    for (const name of ['codex.exe', 'codex-x86_64-pc-windows-msvc.exe', 'codex-aarch64-pc-windows-msvc.exe']) {
+      const exe = join(dir, name);
+      if (exists(exe)) return { bin: exe, args: [] };
+    }
+    const js = join(dir, 'node_modules', '@openai', 'codex', 'bin', 'codex.js');
+    if (exists(js)) return { bin: node, args: [js] };
   }
   return { bin: 'codex.exe', args: [] };
 }
 
-/** Whether Codex can run here: { ok: true, version } or { ok: false, reason } (shown on the disabled option). */
-export async function probeCodex({ bin, args = [] } = resolveCodex()) {
-  const v = await run(bin, [...args, '--version']);
-  if (v.error?.code === 'ENOENT' || (v.error && !v.stdout)) return { ok: false, reason: NOT_FOUND };
-  const s = await run(bin, [...args, 'login', 'status']);
-  if (s.error) return { ok: false, reason: SIGNED_OUT };
-  const models = catalog(await run(bin, [...args, 'debug', 'models'], 20_000));
+// The CLI owns its credentials. App ChatGPT OAuth is a separate registration and must not be copied here.
+export function codexAuthSaved(env = process.env, read = fs.readFileSync) {
+  try {
+    const home = env.CODEX_HOME || path.join(env.USERPROFILE || os.homedir(), '.codex');
+    const data = JSON.parse(read(path.join(home, 'auth.json'), 'utf8'));
+    return !!(data.OPENAI_API_KEY || (data.tokens?.access_token && data.tokens?.refresh_token));
+  } catch { return false; }
+}
+
+/** A successful status is authoritative; a saved CLI login also works when status cannot read it reliably. */
+export async function probeCodex({ bin, args = [] } = resolveCodex(), { runCommand = run, savedLogin = codexAuthSaved, appSignedIn = false } = {}) {
+  const v = await runCommand(bin, [...args, '--version']);
+  if (v.error) return { ok: false, reason: NOT_FOUND };
+  const s = await runCommand(bin, [...args, 'login', 'status']);
+  if (s.error && !savedLogin()) return { ok: false, reason: appSignedIn
+    ? 'ChatGPT is connected in Azurotec. For Codex subagents, run codex login in a terminal.' : SIGNED_OUT };
+  const models = catalog(await runCommand(bin, [...args, 'debug', 'models'], 20_000));
   return { ok: true, version: v.stdout.match(/\d+\.\d+\.\d+\S*/)?.[0] ?? v.stdout.trim(), ...(models.length ? { models } : {}) };
 }
 // `codex debug models`: the account's model catalog (refreshed from the server), the ones it lists, in its order.

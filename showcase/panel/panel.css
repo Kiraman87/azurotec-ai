@@ -382,3 +382,5 @@ html, body { height: 100%; background: transparent; }
 .head .avatar { width: 64px; height: 64px; margin-inline-end: 0; }
 .who { gap: 6px; flex-wrap: wrap; }
 .who h1 { font-size: 16px; font-weight: 700; flex-shrink: 0; }
+
+.model-error-detail { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 10em; overflow-y: auto; }
