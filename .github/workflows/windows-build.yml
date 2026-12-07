@@ -46,7 +46,7 @@ jobs:
           Copy-Item "$bundle/nsis/*-setup.exe" installers/Azurotec-windows-x64-setup.exe
           Copy-Item "$bundle/msi/*fr-FR.msi" installers/Azurotec-windows-x64.msi
           Copy-Item "$bundle/msi/*en-US.msi" installers/Azurotec-windows-x64-en-US.msi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Azurotec-windows-x64
           path: showcase/tauri/installers/*
